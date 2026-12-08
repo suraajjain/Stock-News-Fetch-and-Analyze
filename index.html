@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Filings Desk · BSE & NSE announcements</title>
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="28" height="28" />
+      <div>
+        <h1>Filings Desk</h1>
+        <div class="sub" id="wmLine">BSE · NSE announcements</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn primary" id="btnFetch" title="Fetch new announcements since last fetch">⟳ Fetch</button>
+      <button class="btn" id="btnProcess" title="Download PDFs, read page 1, save text, discard PDF">📄 <span class="lbl">Read docs</span> <span class="pill" id="pendingCount">0</span></button>
+    </div>
+  </header>
+
+  <div class="progress hidden" id="progress">
+    <div class="progress-row">
+      <span id="progressText">Working…</span>
+      <button class="btn small" id="btnStop">Stop</button>
+    </div>
+    <div class="bar"><div id="progressBar"></div></div>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="ann">Announcements</button>
+    <button class="tab" data-tab="act">Corporate actions</button>
+    <button class="tab" data-tab="data">Data &amp; settings</button>
+  </nav>
+
+  <!-- ================= Announcements ================= -->
+  <main id="tab-ann" class="tabpane">
+    <section class="filters card" id="annFilters">
+      <div class="frow">
+        <label class="grow">Script
+          <input id="fScript" list="scriptList" placeholder="Symbol, BSE code or company name" autocomplete="off" />
+          <datalist id="scriptList"></datalist>
+        </label>
+        <label class="grow">Search text
+          <input id="fText" placeholder="Words in subject or page-1 text" />
+        </label>
+      </div>
+      <div class="frow">
+        <label>From (IST)<input type="datetime-local" id="fFrom" /></label>
+        <label>To (IST)<input type="datetime-local" id="fTo" /></label>
+        <div class="quick">
+          <button class="chip" data-range="today">Today</button>
+          <button class="chip" data-range="3">3D</button>
+          <button class="chip" data-range="7">7D</button>
+          <button class="chip" data-range="30">30D</button>
+          <button class="chip" data-range="all">All</button>
+        </div>
+      </div>
+      <div class="frow">
+        <label>Exchange
+          <select id="fExchange"><option value="">Both</option><option>NSE</option><option>BSE</option></select>
+        </label>
+        <label>Type
+          <select id="fCategory"><option value="">All types</option></select>
+        </label>
+        <label>Sector
+          <select id="fSector"><option value="">All sectors</option></select>
+        </label>
+        <label>My group
+          <select id="fGroup"><option value="">—</option></select>
+        </label>
+        <label>Group by
+          <select id="fGroupBy">
+            <option value="">None</option>
+            <option value="category">Type</option>
+            <option value="sector">Sector</option>
+            <option value="script">Script</option>
+          </select>
+        </label>
+      </div>
+      <div class="frow checks">
+        <label class="check"><input type="checkbox" id="fDedup" checked /> Hide NSE/BSE duplicates</label>
+        <label class="check"><input type="checkbox" id="fReadOnly" /> Only docs already read</label>
+        <button class="btn small ghost" id="btnReset">Reset filters</button>
+      </div>
+      <button class="btn small ghost more-filters" id="btnMoreFilters">More filters ▾</button>
+    </section>
+
+    <section class="dist card" id="dist">
+      <div class="dist-col"><h3>By type</h3><div id="distCat"></div></div>
+      <div class="dist-col"><h3>By sector</h3><div id="distSector"></div></div>
+    </section>
+
+    <div class="result-head">
+      <span id="resultCount">—</span>
+      <button class="btn small ghost" id="btnProcessVisible" title="Read page 1 of the documents in this filtered list">Read docs in this list</button>
+    </div>
+    <section id="list"></section>
+    <div class="more"><button class="btn hidden" id="btnMore">Show more</button></div>
+  </main>
+
+  <!-- ================= Corporate actions ================= -->
+  <main id="tab-act" class="tabpane hidden">
+    <section class="filters card">
+      <div class="frow">
+        <label class="grow">Script<input id="aScript" list="scriptList" placeholder="Symbol, code or name" /></label>
+        <label>Purpose
+          <select id="aPurpose">
+            <option value="">All</option><option value="dividend">Dividend</option><option value="bonus">Bonus</option>
+            <option value="split">Split</option><option value="rights">Rights</option><option value="buy">Buyback</option>
+            <option value="agm|egm|meeting">AGM / EGM</option><option value="interest|redemption">Debt (interest/redemption)</option>
+          </select>
+        </label>
+        <label>Exchange<select id="aExchange"><option value="">Both</option><option>NSE</option><option>BSE</option></select></label>
+        <label>Ex-date
+          <select id="aWhen"><option value="upcoming">Upcoming</option><option value="past">Past 30 days</option><option value="all">All stored</option></select>
+        </label>
+      </div>
+      <div class="frow checks">
+        <button class="btn small" id="btnFetchActions">⟳ Refresh corporate actions</button>
+        <span class="muted small" id="actionsInfo"></span>
+      </div>
+    </section>
+    <div class="result-head"><span id="actCount">—</span></div>
+    <section id="actList" class="table-wrap"></section>
+  </main>
+
+  <!-- ================= Data & settings ================= -->
+  <main id="tab-data" class="tabpane hidden">
+    <section class="card">
+      <h2>Relay</h2>
+      <p class="muted">NSE and BSE don't let web pages read their data directly. The app goes through your own relay
+        (free Cloudflare Worker, or the local relay on your laptop). See README.</p>
+      <div class="frow">
+        <label class="grow">Relay URL<input id="sRelay" placeholder="https://filings-relay.yourname.workers.dev" /></label>
+        <label>App key (optional)<input id="sKey" type="password" placeholder="if set on the Worker" /></label>
+      </div>
+      <div class="frow checks">
+        <button class="btn" id="btnSaveRelay">Save</button>
+        <button class="btn" id="btnTestRelay">Test relay</button>
+        <span class="small" id="relayStatus"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Fetching</h2>
+      <div class="frow">
+        <label>NSE fetched up to<input type="datetime-local" id="wmNSE" /></label>
+        <label>BSE fetched up to<input type="datetime-local" id="wmBSE" /></label>
+        <label>Overlap (minutes)<input type="number" id="sOverlap" min="0" max="120" /></label>
+        <label>Max BSE pages / fetch<input type="number" id="sMaxPages" min="1" max="500" /></label>
+      </div>
+      <div class="frow checks">
+        <label class="check"><input type="checkbox" id="sNse" /> NSE</label>
+        <label class="check"><input type="checkbox" id="sBse" /> BSE</label>
+        <label class="check"><input type="checkbox" id="sAutoRead" /> Read docs right after fetch</label>
+        <label class="check"><input type="checkbox" id="sOcr" /> Use OCR for scanned PDFs</label>
+        <label class="check"><input type="checkbox" id="sActions" /> Refresh corporate actions on fetch</label>
+      </div>
+      <div class="frow checks">
+        <button class="btn" id="btnSaveFetch">Save</button>
+        <span class="muted small">Fetch only gets filings newer than "fetched up to" (minus the overlap). Change it to backfill an older period.</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Script master &amp; sectors</h2>
+      <p class="muted">Links each company's NSE symbol, BSE code and ISIN, and gives sectors. Update it now and then (e.g. monthly).</p>
+      <div class="frow checks">
+        <button class="btn" id="btnMaster">⟳ Update script master</button>
+        <span class="small" id="masterInfo"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>My groups</h2>
+      <p class="muted">One group per line: <code>Group name: SYMBOL1, SYMBOL2, 500325</code> (NSE symbols or BSE codes).</p>
+      <textarea id="sGroups" rows="5" placeholder="Watchlist: RELIANCE, TCS, INFY&#10;Banks: HDFCBANK, ICICIBANK, 532215"></textarea>
+      <div class="frow checks"><button class="btn" id="btnSaveGroups">Save groups</button><span class="small" id="groupsInfo"></span></div>
+    </section>
+
+    <section class="card">
+      <h2>Your data</h2>
+      <p class="muted">Stored in this browser on this device. Back it up to a file, or move it to another device with Export → Import.</p>
+      <div class="stats" id="stats"></div>
+      <div class="frow checks">
+        <button class="btn" id="btnExport">⬇ Export backup (.json)</button>
+        <label class="btn filebtn">⬆ Import backup<input type="file" id="importFile" accept=".json,application/json" /></label>
+        <button class="btn" id="btnLinkFile" title="Chrome/Edge on laptop: keep a data file updated after every fetch">🔗 Auto-save to a file</button>
+        <span class="small" id="fileInfo"></span>
+      </div>
+      <div class="frow checks">
+        <button class="btn" id="btnRetryFailed">Retry failed docs</button>
+        <button class="btn danger" id="btnClear">Delete all data</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Activity log</h2>
+      <div id="log" class="log"></div>
+    </section>
+  </main>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

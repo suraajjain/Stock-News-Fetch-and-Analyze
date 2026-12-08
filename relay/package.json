@@ -1,0 +1,9 @@
+{
+  "name": "filings-relay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "local": "node local-relay.mjs",
+    "deploy": "npx wrangler deploy"
+  }
+}
