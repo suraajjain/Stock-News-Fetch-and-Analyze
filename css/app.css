@@ -66,8 +66,16 @@ button { cursor: pointer; }
 .chips.types button[data-cat=""].on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .chips.types button[data-cat=""].on .n { background: var(--bg); color: var(--ink); }
 
-.custom { display: flex; gap: 10px; margin: -2px 2px 12px; }
-.custom label { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.custom-box { background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px; margin: -2px 2px 12px; }
+.custom { display: flex; gap: 10px; }
+.getold { display: block; width: 100%; margin-top: 10px; border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 15px; padding: 12px; border-radius: 12px; }
+.getold.stop, .btn.stop { background: var(--danger); color: #fff; border-color: var(--danger); }
+.custom-box .hint { margin: 8px 0 0; }
+.small { font-size: 12.5px; }
+.two { display: flex; gap: 10px; }
+.two .field { flex: 1; min-width: 0; }
+.chipbtn { border: 1.5px solid var(--line); background: var(--soft); border-radius: 999px; padding: 7px 12px; font-weight: 700; font-size: 13px; color: var(--ink2); }
+.custom label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
 .custom input { border: 1.5px solid var(--line); background: var(--card); border-radius: 10px; padding: 9px; min-width: 0; }
 
 .toolbar { display: flex; gap: 8px; align-items: stretch; margin: 0 2px 6px; }
@@ -156,6 +164,9 @@ textarea { resize: vertical; }
 
 .toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px; font-weight: 700; z-index: 60; max-width: 92vw; box-shadow: 0 8px 24px rgba(0,0,0,.25); text-align: center; }
 
+@media (max-width: 430px) {
+  .custom { flex-direction: column; gap: 8px; }
+}
 @media (min-width: 700px) {
   .f { padding: 16px 18px 14px; }
 }

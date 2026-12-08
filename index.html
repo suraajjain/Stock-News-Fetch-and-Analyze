@@ -41,9 +41,13 @@
       <button data-range="all">All</button>
       <button data-range="custom">Custom</button>
     </div>
-    <div class="custom hidden" id="customRange">
-      <label>From<input type="datetime-local" id="fFrom" /></label>
-      <label>To<input type="datetime-local" id="fTo" /></label>
+    <div class="custom-box hidden" id="customRange">
+      <div class="custom">
+        <label>From<input type="datetime-local" id="fFrom" /></label>
+        <label>To<input type="datetime-local" id="fTo" /></label>
+      </div>
+      <button class="getold" id="btnGetRange">⬇ Get these dates from NSE</button>
+      <div class="hint small" id="rangeHint">Shows filings already saved for these dates. Tap the button to download any that are missing.</div>
     </div>
 
     <div class="chips types" id="typeChips"></div>
@@ -110,6 +114,22 @@
       <label class="field">Overlap (minutes)<input type="number" id="sOverlap" min="0" max="120" /></label>
       <label class="switch"><input type="checkbox" id="sActions" /> Also refresh corporate actions on Fetch</label>
       <div class="row"><button class="btn" id="btnSaveFetch">Save</button></div>
+    </section>
+
+    <section class="panel">
+      <h3>Fetch older filings</h3>
+      <p class="hint">Download NSE filings for any past period, e.g. last month. Doesn't change your normal Fetch.</p>
+      <div class="two">
+        <label class="field">From date<input type="date" id="hFrom" /></label>
+        <label class="field">To date<input type="date" id="hTo" /></label>
+      </div>
+      <div class="row wrap">
+        <button class="chipbtn" data-hdays="7">Last 7 days</button>
+        <button class="chipbtn" data-hdays="30">Last 30 days</button>
+        <button class="chipbtn" data-hdays="90">Last 90 days</button>
+      </div>
+      <div class="row"><button class="btn primary" id="btnHistory">⬇ Fetch this period</button></div>
+      <div class="status" id="historyStatus"></div>
     </section>
 
     <section class="panel">

@@ -13,6 +13,7 @@ GitHub Pages (the app)  ──►  your relay  ──►  nseindia.com
 - **Fetch on demand:** each tap gets only filings newer than the last one you have (with a 10-minute overlap so late-published filings aren't missed). Duplicates are skipped.
 - **Types:** every filing is tagged from its subject with regex rules: Results, Board Meeting, Dividend, Orders, M&A, Credit Rating, Investor Meet, Management, Insider, AGM, Legal/Tax and more. The type chips show how many filings of each type you have.
 - **Sectors:** come from NSE's company lists (Settings → Update stock list).
+- **Older filings:** pick any past period and download it from NSE. In Filings → *Custom*, choose From/To and tap **Get these dates from NSE**, or use Settings → **Fetch older filings** (Last 7 / 30 / 90 days or your own dates, up to a year at a time). It fetches one day at a time; tap again to stop. Already-saved filings are skipped. Old dates need NSE's full data feed (not the RSS feed), so if NSE blocks your Cloudflare Worker, use the local relay for this.
 - **Filters:** search by stock symbol or by words; Today / 3 / 7 / 30 days / All / custom date-time; type chips; sector; ★ watchlist.
 - **View by:** date (default), type, sector or stock.
 - **Open PDF:** opens the filing straight from NSE. **Share** uses your phone's share sheet.

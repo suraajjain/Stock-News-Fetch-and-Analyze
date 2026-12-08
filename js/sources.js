@@ -122,6 +122,22 @@ export async function fetchAnnouncements(relay, from, to, log) {
   }
 }
 
+// Past dates: only NSE's full data feed has history (RSS holds just the latest filings).
+// Fetched one day at a time so big ranges don't time out.
+export const HISTORY_BLOCKED_MSG =
+  "Old dates need NSE's full data feed, which NSE is blocking for this relay. Run the local relay on your laptop (see README) and try again.";
+export async function fetchDay(relay, dayStart) {
+  let data;
+  try {
+    data = await relay.json(ENDPOINTS.ann(dayStart, dayStart), { timeout: 60000 });
+  } catch (e) {
+    if (/refused|blocked|web page/i.test(e.message)) throw new Error(HISTORY_BLOCKED_MSG);
+    throw e;
+  }
+  const arr = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
+  return arr.map(normApi).filter((a) => a.ts);
+}
+
 export function normAction(it) {
   const exDate = parseExchangeDate(pick(it, "exDate", "exdate"));
   const purpose = pick(it, "subject", "purpose");

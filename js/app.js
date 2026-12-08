@@ -1,6 +1,6 @@
 import * as db from "./db.js";
 import { fmtIST, fmtDateIST, toInputValue, fromInputValue, startOfDayIST, istParts, esc, normName, debounce } from "./util.js";
-import { Relay, fetchAnnouncements, fetchActions, fetchStockList } from "./sources.js";
+import { Relay, fetchAnnouncements, fetchActions, fetchStockList, fetchDay } from "./sources.js";
 import { CATEGORIES, CAT_BY_ID, classify } from "./classify.js";
 
 const $ = (id) => document.getElementById(id);
@@ -21,6 +21,7 @@ const saveF = () => localStorage.setItem("fd.filters2", JSON.stringify(f));
 
 let act = { when: "upcoming", p: "" };
 let busy = false;
+let periodRun = null; // { stop: bool } while fetching a past period
 let shown = PAGE;
 let results = [];
 let watch = new Set();
@@ -162,6 +163,78 @@ async function doFetch() {
     await render();
   }
   if (fileOk) await autosave();
+}
+
+// ---------------- FETCH A PAST PERIOD ----------------
+function dateOnlyToMs(v, endOfDay) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || "");
+  if (!m) return null;
+  const ms = fromInputValue(`${v}T00:00`);
+  return endOfDay ? ms + DAY - 1000 : ms;
+}
+
+async function fetchPeriod(from, to, statusEl, btn) {
+  if (periodRun) { periodRun.stop = true; return; } // second tap = stop
+  if (busy) { toast("Please wait for the current fetch to finish"); return; }
+  if (!settings.relay) { showView("settings"); toast("First add your relay URL"); return; }
+  const now = Date.now();
+  if (from == null) { toast("Choose a From date"); return; }
+  to = Math.min(to ?? now, now);
+  if (from > to) { toast("From must be before To"); return; }
+  const days = [];
+  for (let d = startOfDayIST(from); d <= to; d += DAY) days.push(d);
+  if (days.length > 366) { toast("Please choose up to one year at a time"); return; }
+
+  const run = (periodRun = { stop: false });
+  const label = btn.textContent;
+  btn.textContent = "■ Stop";
+  btn.classList.add("stop");
+  setBusy(true, "Getting older filings…");
+  $("btnGetRange").disabled = $("btnHistory").disabled = false;
+  let added = 0, got = 0, done = 0, errMsg = "";
+  const say = (t) => { statusEl.textContent = t; $("sub").textContent = t; };
+  try {
+    for (const day of days) {
+      if (run.stop) break;
+      say(`Day ${done + 1} of ${days.length} · ${fmtDateIST(day)} · ${added} new so far`);
+      const items = (await fetchDay(relay(), day)).filter((a) => a.ts >= from && a.ts <= to);
+      got += items.length;
+      const existing = await db.existingKeys("ann", items.map((a) => a.id));
+      const save = [];
+      const seenIds = new Set();
+      for (const a of items) {
+        if (existing.has(a.id) || seenIds.has(a.id)) continue;
+        seenIds.add(a.id);
+        enrich(a);
+        Object.assign(a, classify(a), { exchange: "NSE", fetchedAt: now });
+        save.push(a);
+      }
+      await db.putMany("ann", save);
+      added += save.length;
+      done++;
+      if (done < days.length) await new Promise((r) => setTimeout(r, 400)); // be gentle with NSE
+    }
+  } catch (e) {
+    errMsg = e.message;
+    log("Older filings: " + e.message, "err");
+  } finally {
+    periodRun = null;
+    btn.textContent = label;
+    btn.classList.remove("stop");
+    setBusy(false);
+  }
+  const range = `${fmtDateIST(from)} – ${fmtDateIST(to)}`;
+  const msg = errMsg
+    ? `${done ? `Got ${done} of ${days.length} days (${added} new). ` : ""}${errMsg}`
+    : `${run.stop ? "Stopped. " : "✓ "}${range}: ${got} filings found, ${added} new saved${run.stop ? ` (${done} of ${days.length} days)` : ""}.`;
+  statusEl.textContent = msg;
+  toast(errMsg ? "Couldn't get older filings — see message" : `${added} older filing${added === 1 ? "" : "s"} saved`, 4500);
+  log(msg);
+  await refreshSub();
+  // show what was fetched
+  f.range = "custom"; f.from = from; f.to = to; saveF();
+  await render();
+  await autosave();
 }
 
 // ---------------- FEED: query ----------------
@@ -513,6 +586,19 @@ function bind() {
   });
   const onCustom = () => { f.from = fromInputValue($("fFrom").value); f.to = fromInputValue($("fTo").value); saveF(); render(); };
   $("fFrom").addEventListener("change", onCustom);
+  $("btnGetRange").addEventListener("click", () => fetchPeriod(f.from, f.to, $("rangeHint"), $("btnGetRange")));
+  const setHist = (daysBack) => {
+    const today = startOfDayIST(Date.now());
+    $("hFrom").value = toInputValue(today - (daysBack - 1) * DAY).slice(0, 10);
+    $("hTo").value = toInputValue(today).slice(0, 10);
+  };
+  document.querySelectorAll("[data-hdays]").forEach((b) => b.addEventListener("click", () => setHist(Number(b.dataset.hdays))));
+  setHist(7);
+  $("btnHistory").addEventListener("click", () => {
+    const from = dateOnlyToMs($("hFrom").value, false);
+    const to = dateOnlyToMs($("hTo").value, true);
+    fetchPeriod(from, to, $("historyStatus"), $("btnHistory"));
+  });
   $("fTo").addEventListener("change", onCustom);
   $("typeChips").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
