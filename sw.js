@@ -1,8 +1,8 @@
 // Offline app shell. Exchange data never passes through here.
-const CACHE = "filings-desk-v1";
+const CACHE = "nse-filings-v2";
 const SHELL = [
   "./", "index.html", "css/app.css", "icon.svg", "manifest.webmanifest",
-  "js/app.js", "js/db.js", "js/util.js", "js/sources.js", "js/classify.js", "js/extract.js",
+  "js/app.js", "js/db.js", "js/util.js", "js/sources.js", "js/classify.js",
 ];
 const CDN = /^https:\/\/cdn\.jsdelivr\.net\//;
 

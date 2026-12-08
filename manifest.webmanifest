@@ -1,11 +1,11 @@
 {
-  "name": "Filings Desk — BSE & NSE announcements",
-  "short_name": "Filings Desk",
+  "name": "NSE Filings",
+  "short_name": "NSE Filings",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
